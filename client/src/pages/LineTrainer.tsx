@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SavedDeck } from '../api/deckIO';
 import {
-  createLine, updateLine, deleteLine, setLineStatus, gradeItem,
+  createLine, updateLine, deleteLine, setLineStatus, gradeItem, importGenerated,
   type ComboLine, type DrillReview, type Grade, type LinePayload,
 } from '../api/lines';
 import { savedDecksQuery, comboLinesQuery, drillReviewsQuery, resolvedCardsQuery } from '../queries/options';
@@ -21,6 +21,7 @@ import type { CardMap } from '../components/trainer/shared';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 import { matchDeckFile } from '../finder/deck/match';
 import { createFinderStorage } from '../finder/model/storage';
+import { saveFoundLine } from '../finder/model/saveLine';
 import { deckPicker, decksStatus, finderSource, initialTab, type TrainerTab } from '../finder/model/trainerTab';
 
 // The Finder (deck files, worker pool, solver) loads only when its tab opens.
@@ -324,7 +325,11 @@ export default function LineTrainer() {
             list={finder.list}
             fromDevice={finder.fromDevice || decksQ.isError}
             cardName={(p) => cards.get(p)?.name}
-            onSaved={refreshLines}
+            onSave={async (line, name) => {
+              const r = await saveFoundLine(deckId, line, name, importGenerated);
+              if (r.ok) void refreshLines();
+              return r;
+            }}
             onUseAiPanel={() => {
               if (deck) { setTab('lines'); setGenerating(true); }
               else setActionError(CANT_REACH_AI);

@@ -21,7 +21,8 @@ const DOT: Record<string, string> = { good: 'bg-md-green', warn: 'bg-md-orange',
 export interface ResultsActions extends RecordActions {
   select(key: string): void; deeper(): void; whatIf(i: number, it: Interruption): void; closeBranch(): void;
   undo(): void; startOver(): void; copy(): void;
-  save(): void; saving: boolean;
+  /** Absent where lines can't be saved (no server): the Save button is hidden. */
+  save?(): void; saving: boolean;
 }
 export interface ResultsPanelProps {
   view: SessionView | null; ctx: LineCtx; deck: OpenDeck; deckName: string; short(id: CardId): string;
