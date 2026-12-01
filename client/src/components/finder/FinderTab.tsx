@@ -7,7 +7,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { useIsNative } from '../../hooks/useIsNative';
-import { importGenerated } from '../../api/lines';
 import { copyText } from '../../utils/deckShare';
 import type { DeckList } from '../../finder/deck/match';
 import { DeckCompileError } from '../../finder/deck/deckError';
@@ -20,7 +19,8 @@ import { boardShort, headline } from '../../finder/model/lineView';
 import { lineName, lineText, savedLineName } from '../../finder/model/lineText';
 import { errorLine, openDeck, unknownNames, type OpenDeck } from '../../finder/model/openDeck';
 import { createSolveSession, worstVerdict, type SessionView, type SolveSession } from '../../finder/model/solveSession';
-import { saveFoundLine } from '../../finder/model/saveLine';
+import type { SaveResult } from '../../finder/model/saveLine';
+import type { SerializedLine } from '../../finder/engine/serialize';
 import { createFinderStorage } from '../../finder/model/storage';
 import LoadingSpinner from '../common/LoadingSpinner';
 import CardInspect from './CardInspect';
@@ -30,7 +30,13 @@ import SetupPanel, { type ChangeOpts } from './SetupPanel';
 import { Btn, Fine, Panel, Seg, useThumbMap } from './ui';
 
 export interface FinderTabProps {
-  deckId: number; deckName: string; list: DeckList | null; fromDevice: boolean; onSaved(): void; onUseAiPanel(): void;
+  deckId: number; deckName: string; list: DeckList | null; fromDevice: boolean;
+  /** Saves a found line ("Save to my lines"). Left out where there is no server (the standalone artifact): no Save button. */
+  onSave?(line: SerializedLine, name: string): Promise<SaveResult>;
+  /** Offers line generation for a deck the Finder doesn't know. Left out: no Generate button. */
+  onUseAiPanel?(): void;
+  /** Leave room on the left for the app's sidebar (default true). */
+  sidebarOffset?: boolean;
   /** Names for passcodes the deck file does not know (from the app's card data), for the unknown-cards note. */
   cardName?: (passcode: number) => string | undefined;
 }
@@ -41,7 +47,7 @@ const plural = (k: number, w: string) => `${k} ${w}${k === 1 ? '' : 's'}`;
 const EMPTY_CAT = new Map();
 
 export default function FinderTab(p: FinderTabProps) {
-  const { deckId, deckName, onSaved } = p;
+  const { deckId, deckName, onSave } = p;
   const native = useIsNative();
   const storage = useMemo(() => createFinderStorage(), []);
   // The list: the one passed in, else the copy remembered on this device.
@@ -194,18 +200,17 @@ export default function FinderTab(p: FinderTabProps) {
         const text = lineText(shown, short, { ...lc, name: lineName(cur.line, short, lc) });
         copyText(text).then(() => showToast('Steps copied.'), () => showToast('Copy was blocked. Select the steps and copy them by hand.'));
       },
-      save: () => {
+      save: onSave ? () => {
         if (!cur || !shown || !view || saving) return;
         setSaving(true);
-        saveFoundLine(deckId, shown, savedLineName(cur.line, shown, short, { mode: view.mode, hand: view.hand }), importGenerated).then((r) => {
+        onSave(shown, savedLineName(cur.line, shown, short, { mode: view.mode, hand: view.hand })).then((r) => {
           setSaving(false);
           showToast(r.message);
-          if (r.ok) onSaved();
         });
-      },
+      } : undefined,
       saving,
     };
-  }, [deck, cur, shown, view, short, showToast, saving, deckId, onSaved]);
+  }, [deck, cur, shown, view, short, showToast, saving, onSave]);
 
   if (load.s === 'nolist') {
     return <Panel><p className="text-sm text-md-textMuted">This deck's list isn't loaded yet, and none is saved on this device. Open the Finder once while online.</p></Panel>;
@@ -215,7 +220,7 @@ export default function FinderTab(p: FinderTabProps) {
     return (
       <Panel>
         <p className="text-sm text-md-text">The Line Finder doesn't know this deck yet.</p>
-        <Btn primary onClick={p.onUseAiPanel}>Generate lines</Btn>
+        {p.onUseAiPanel && <Btn primary onClick={p.onUseAiPanel}>Generate lines</Btn>}
       </Panel>
     );
   }
@@ -265,7 +270,7 @@ export default function FinderTab(p: FinderTabProps) {
         </div>
       </div>
 
-      <nav aria-label="Quick actions" className={clsx('xl:hidden fixed inset-x-0 z-30 px-3 py-2 bg-md-bg/[0.97] border-t border-md-border/60 shadow-2xl shadow-black/30', !native && 'md:left-40')}
+      <nav aria-label="Quick actions" className={clsx('xl:hidden fixed inset-x-0 z-30 px-3 py-2 bg-md-bg/[0.97] border-t border-md-border/60 shadow-2xl shadow-black/30', !native && p.sidebarOffset !== false && 'md:left-40')}
         style={{ bottom: native ? 'calc(3.5rem + env(safe-area-inset-bottom))' : 0, paddingBottom: native ? undefined : 'calc(0.5rem + env(safe-area-inset-bottom))' }}>
         {pane === 'lines' ? (
           <div className="flex items-center gap-2">

@@ -71,11 +71,15 @@ export function Btn({ onClick, children, primary, quiet, disabled, title, classN
 
 export const inputCls = 'px-2 py-1.5 rounded-lg bg-md-surfaceAlt border border-md-border text-sm text-md-text placeholder:text-md-textMuted focus:outline-none focus:border-md-blue/50';
 
-/** A CardMap for CardThumb from the deck's own facts (images come from the card CDN by passcode). */
+// Where card art is served from: the card CDN by passcode (CardThumb's fallback), unless the build
+// ships its own copies (the standalone artifact sets VITE_CARD_ART_BASE, e.g. "cards/").
+const ART_BASE: string | undefined = import.meta.env.VITE_CARD_ART_BASE;
+
+/** A CardMap for CardThumb from the deck's own facts. */
 export function useThumbMap(cat: Catalog): CardMap {
   return useMemo(() => {
     const m: CardMap = new Map();
-    for (const c of cat.values()) if (c.passcode != null) m.set(c.passcode, { id: c.passcode, name: c.name, type: c.facts?.type ?? null, image_small_url: null });
+    for (const c of cat.values()) if (c.passcode != null) m.set(c.passcode, { id: c.passcode, name: c.name, type: c.facts?.type ?? null, image_small_url: ART_BASE ? `${ART_BASE}${c.passcode}.jpg` : null });
     return m;
   }, [cat]);
 }

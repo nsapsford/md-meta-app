@@ -59,9 +59,9 @@ export default function SetupPanel({ snap, list, cat, thumbs, traps, onChange, o
               onChange={(e) => onChange({ ...snap, oppHand: e.target.value === '' ? null : Math.max(0, Math.floor(Number(e.target.value) || 0)) }, { debounceMs: 500 })}
               className={`${inputCls} w-14 py-1 tabular-nums`} />
           </label>
-          <label className="flex items-center gap-1.5">An unknown Set card can
+          <label className="flex flex-wrap items-center gap-1.5 min-w-0">An unknown Set card can
             <select value={snap.setAssume} onChange={(e) => onChange({ ...snap, setAssume: e.target.value })}
-              className="px-1.5 py-1 rounded-md bg-md-surfaceAlt border border-md-border text-xs text-md-text">
+              className="max-w-full min-w-0 px-1.5 py-1 rounded-md bg-md-surfaceAlt border border-md-border text-xs text-md-text">
               {setAssumeOptions(traps).map((o) => <option key={o.kind} value={o.kind}>{o.label}</option>)}
             </select>
           </label>

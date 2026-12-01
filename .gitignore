@@ -3,3 +3,5 @@ dist/
 *.db
 .env
 .env.local
+dist-artifact/
+.finder-art/

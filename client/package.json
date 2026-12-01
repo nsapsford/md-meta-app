@@ -13,6 +13,7 @@
     "finder:report": "vitest run --config vitest.report.config.ts parity -t scores",
     "finder:bench": "vitest run --config vitest.report.config.ts parity -t bench",
     "finder:hands": "vitest run --config vitest.report.config.ts hands",
+    "finder:artifact": "node scripts/finder-artifact.mjs",
     "cap:sync": "npm run build && cap sync android",
     "cap:open": "cap open android",
     "android:dev": "npm run build && cap sync android && cap run android",
