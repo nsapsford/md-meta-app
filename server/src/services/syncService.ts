@@ -7,6 +7,7 @@ import * as untapped from './untappedService.js';
 import { invalidateDerived } from '../utils/memo.js';
 import { storeRankStats } from './rankMeta.js';
 import { getValidAccessToken, invalidateToken } from './untappedAuthService.js';
+import { applyFallbackTiers } from './tierListService.js';
 
 export async function syncCards(): Promise<number> {
   const pool = getPool();
@@ -73,7 +74,21 @@ export async function syncArchetypes(): Promise<number> {
   return archetypes.length;
 }
 
+/**
+ * Every deck's tier is derived from its MDM power (deriveTier), and nothing
+ * may write over it. The hard-coded tiers in tierListService only fill in when
+ * no deck has an MDM power at all, e.g. MDM is unreachable on a fresh
+ * database; a failed MDM fetch still throws, so the sync is recorded as failed.
+ */
 export async function syncDeckTypes(): Promise<number> {
+  try {
+    return await syncDeckTypesFromMdm();
+  } finally {
+    await applyFallbackTiers();
+  }
+}
+
+async function syncDeckTypesFromMdm(): Promise<number> {
   const pool = getPool();
   const deckTypes = await mdm.getDeckTypes();
 
